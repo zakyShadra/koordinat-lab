@@ -16,11 +16,21 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
 #stage{position:relative;flex:1;min-width:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 canvas.add{cursor:crosshair}
-#hud{position:absolute;left:12px;top:12px;background:var(--panel);border:1px solid var(--line);
+#hud{position:absolute;left:70px;top:12px;background:var(--panel);border:1px solid var(--line);
   border-radius:10px;padding:10px 12px;max-width:min(320px,calc(100% - 24px))}
 #hud h1{font-size:17px;margin:0 0 2px}
 #hud p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
-#readout{position:absolute;left:12px;bottom:12px;background:var(--ink);color:#fff;
+#toolbar{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:5px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;z-index:5;
+  box-shadow:0 4px 18px rgba(28,36,48,.10)}
+#toolbar button{width:42px;height:42px;min-height:42px;padding:0;font-size:16px;line-height:1}
+#toolbar .sep{height:1px;background:var(--line);margin:2px 4px}
+#ctxbar{position:absolute;display:none;gap:5px;align-items:center;background:var(--panel);
+  border:1px solid var(--line);border-radius:9px;padding:5px;z-index:6;box-shadow:0 4px 16px rgba(28,36,48,.14)}
+#ctxbar button{min-height:34px;padding:5px 8px;font-size:12.5px}
+#ctxbar input[type=color]{width:34px;height:34px}
+aside.hidden{display:none}
+#readout{position:absolute;left:70px;bottom:12px;background:var(--ink);color:#fff;
   border-radius:8px;padding:7px 10px;font:13px ui-monospace,monospace}
 aside{width:318px;flex:none;background:var(--panel);border-left:1px solid var(--line);
   overflow-y:auto;padding:14px}
@@ -50,6 +60,18 @@ select{font:inherit;font-size:13.5px;padding:9px;border:1px solid var(--line);bo
 #points .grow{flex:1;min-width:0;font-size:13px;white-space:nowrap}
 #points input{width:52px;padding:5px}
 .empty{font-size:13px;color:var(--muted)}
+input[type=color]{width:40px;height:40px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;flex:none}
+#points input[type=color]{width:34px;height:34px}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.swatches button{width:34px;height:34px;min-height:34px;padding:0;border-radius:8px}
+.swatches button.on{outline:3px solid var(--ink);outline-offset:1px}
+#lines{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+#lines li{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;font-size:13px}
+#lines .bar{width:22px;height:5px;border-radius:3px;flex:none}
+kbd{font:12px ui-monospace,monospace;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 6px;white-space:nowrap}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px;align-items:center}
+#mcSteps{font:12.5px ui-monospace,monospace;line-height:1.65;max-height:190px;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:9px;white-space:pre-wrap}
+#mcSteps .now{background:#ffedd5;border-radius:4px}
 @media (max-width:760px){
   #app{flex-direction:column}
   #stage{flex:1;min-height:46dvh}
@@ -64,7 +86,26 @@ select{font:inherit;font-size:13.5px;padding:9px;border:1px solid var(--line);bo
     <canvas id="cv"></canvas>
     <div id="hud">
       <h1>Koordinat Lab</h1>
-      <p>Proyeksi koordinat dan transformasi matriks. Seret buat geser, roda mouse atau cubit buat zoom.</p>
+      <p>Klik area kosong buat tambah titik, seret titik buat mindahin, seret area kosong buat geser canvas. Roda mouse atau cubit buat zoom, tanpa perlu ganti tools.</p>
+    </div>
+    <div id="toolbar" aria-label="Toolbar canvas">
+      <button data-mode="pan" class="on" title="Geser canvas (V)">&#9995;</button>
+      <button data-mode="add" title="Tambah titik (T)">+</button>
+      <button data-mode="origin" title="Pindah poros (O)">&#8853;</button>
+      <div class="sep"></div>
+      <button id="tbLine" title="Hubungkan garis dari titik terpilih, lalu klik titik tujuan (L)">&#9585;</button>
+      <button id="tbMid" title="Praktek midpoint circle (Spasi langkah, P play)">&#9711;</button>
+      <button id="tbBg" title="Ganti background (B)">&#9638;</button>
+      <div class="sep"></div>
+      <button id="tbZoomIn" title="Zoom masuk (+)">&#43;</button>
+      <button id="tbZoomOut" title="Zoom keluar (-)">&#8722;</button>
+      <button id="tbPanel" title="Tampilkan atau sembunyikan panel">&#9776;</button>
+    </div>
+    <div id="ctxbar">
+      <input type="color" id="ctxColor" value="#c2410c" aria-label="Warna titik terpilih" title="Warna titik">
+      <button id="ctxOrigin" title="Jadikan poros">Poros</button>
+      <button id="ctxLine" title="Hubungkan garis, lalu klik titik tujuan">Garis</button>
+      <button id="ctxDelete" title="Hapus titik (Del)">Hapus</button>
     </div>
     <div id="readout">x 0, y 0</div>
   </div>
@@ -109,7 +150,47 @@ select{font:inherit;font-size:13.5px;padding:9px;border:1px solid var(--line);bo
         <button class="primary" id="addPoint">Tambah</button>
       </div>
       <p class="note">Nilai x dan y di atas relatif terhadap poros.</p>
+      <div class="row" style="margin-top:9px">
+        <span style="font-size:13px">Warna titik baru</span>
+        <div class="swatches" id="swatches"></div>
+        <input type="color" id="pointColor" value="#c2410c" aria-label="Warna titik baru">
+      </div>
+      <p class="note">Warna tiap titik juga bisa diganti dari kotak warna di daftar titik.</p>
       <ul id="points" style="margin-top:10px"></ul>
+    </section>
+
+    <section>
+      <h2>Garis penghubung</h2>
+      <div class="row">
+        <select id="lineFrom" aria-label="Titik awal garis"></select>
+        <span>ke</span>
+        <select id="lineTo" aria-label="Titik akhir garis"></select>
+        <input type="color" id="lineColor" value="#2563eb" aria-label="Warna garis">
+        <button class="primary" id="addLine">Sambung</button>
+      </div>
+      <p class="note">Garis tampil dengan panjang dan titik tengahnya. Warna garis bebas dipilih, tidak harus sama dengan warna titiknya.</p>
+      <ul id="lines" style="margin-top:10px"></ul>
+    </section>
+
+    <section>
+      <h2>Praktek midpoint circle</h2>
+      <div class="row">
+        <label>pusat x <input type="number" id="mcx" value="0" step="1"></label>
+        <label>y <input type="number" id="mcy" value="0" step="1"></label>
+        <label>r <input type="number" id="mcr" value="6" step="1" min="1" max="30"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="small" id="mcFromPoint">Pusat dari titik terpilih</button>
+        <button class="small" id="mcFromOrigin">Pusat di poros</button>
+      </div>
+      <div class="row" style="margin-top:9px">
+        <button class="primary" id="mcStep">Langkah berikut</button>
+        <button id="mcPlay">Play</button>
+        <button id="mcAll">Tampilkan semua</button>
+        <button id="mcReset">Reset</button>
+      </div>
+      <p class="note">Algoritma midpoint circle memilih piksel atau sel grid terdekat ke lingkaran sejati di satu oktan, lalu 7 titik lain didapat dari simetri. Nilai d adalah decision parameter, kalau d &lt; 0 piksel berikutnya ke timur, kalau d &ge; 0 ke tenggara. Koordinat pusat relatif terhadap poros.</p>
+      <div id="mcSteps">Tekan Langkah berikut buat mulai. Titik awal selalu (0, r) dengan d = 1 - r.</div>
     </section>
 
     <section>
@@ -145,6 +226,28 @@ select{font:inherit;font-size:13.5px;padding:9px;border:1px solid var(--line);bo
       <p class="note mono" id="matrixInfo"></p>
       <p class="note">Titik hasil transformasi berwarna hijau. Rumusnya x' = a x + b y dan y' = c x + d y, dihitung dari poros.</p>
     </section>
+
+    <section>
+      <h2>Shortcut keyboard</h2>
+      <div class="keys">
+        <span><kbd>V</kbd></span><span>Mode geser atau pan</span>
+        <span><kbd>T</kbd></span><span>Mode tambah titik</span>
+        <span><kbd>O</kbd></span><span>Mode pindah poros</span>
+        <span><kbd>Enter</kbd></span><span>Tambah titik dari input x dan y</span>
+        <span><kbd>Del</kbd></span><span>Hapus titik terpilih</span>
+        <span><kbd>Tab</kbd></span><span>Pindah pilihan titik</span>
+        <span><kbd>Panah</kbd></span><span>Geser titik terpilih satu satuan</span>
+        <span><kbd>0</kbd></span><span>Poros kembali ke (0, 0)</span>
+        <span><kbd>F</kbd></span><span>Reset tampilan</span>
+        <span><kbd>+</kbd> <kbd>-</kbd></span><span>Zoom masuk dan keluar</span>
+        <span><kbd>M</kbd></span><span>Terapkan matriks</span>
+        <span><kbd>B</kbd></span><span>Ganti background berikutnya</span>
+        <span><kbd>L</kbd></span><span>Hubungkan garis dari titik terpilih, lalu klik titik tujuan</span>
+        <span><kbd>Spasi</kbd></span><span>Langkah midpoint circle berikut</span>
+        <span><kbd>P</kbd></span><span>Play atau pause midpoint circle</span>
+      </div>
+      <p class="note">Shortcut tidak jalan waktu kamu lagi mengetik di kotak input, jadi aman buat isi angka.</p>
+    </section>
   </aside>
 </div>
 
@@ -155,9 +258,12 @@ const readout = document.getElementById("readout");
 const state = {
   scale: 48, cx: 0, cy: 0, mode: "pan", bg: "grid", snap: true,
   origin: {x: 0, y: 0},
-  points: [{x:3,y:2},{x:-2,y:3},{x:1,y:-3}],
-  matrix: [1,0,0,1], t: 0, anim: null, selected: 0
+  points: [{x:3,y:2,color:"#c2410c"},{x:-2,y:3,color:"#2563eb"},{x:1,y:-3,color:"#0f766e"}],
+  lines: [{a:0,b:1,color:"#2563eb"}],
+  matrix: [1,0,0,1], t: 0, anim: null, selected: 0,
+  mc: {steps:[], shown:0, timer:null}, connectFrom: -1
 };
+const PALETTE = ["#c2410c","#2563eb","#0f766e","#b91c1c","#7c3aed","#db2777","#ca8a04","#1c2430"];
 const $ = id => document.getElementById(id);
 const fmt = n => (Math.round(n*100)/100).toString().replace("-", "−");
 const rel = p => ({x: p.x - state.origin.x, y: p.y - state.origin.y});
@@ -239,6 +345,20 @@ function draw(){
     arrow(state.origin, {x:state.origin.x+b, y:state.origin.y+d}, "#0f766e", "j");
   }
 
+  drawMidpoint();
+
+  state.lines.forEach(ln => {
+    const A = state.points[ln.a], B = state.points[ln.b];
+    if(!A || !B) return;
+    const sa = toScreen(A), sb = toScreen(B);
+    ctx.strokeStyle = ln.color; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(sa.x,sa.y); ctx.lineTo(sb.x,sb.y); ctx.stroke();
+    const mid = {x:(A.x+B.x)/2, y:(A.y+B.y)/2}, sm = toScreen(mid), mr = rel(mid);
+    const len = Math.hypot(B.x-A.x, B.y-A.y);
+    dot(sm, ln.color, 4.5);
+    label(sm, "tengah ("+fmt(mr.x)+", "+fmt(mr.y)+") panjang "+fmt(len), ln.color);
+  });
+
   state.points.forEach((p,i)=>{
     const s = toScreen(p), r = rel(p);
     if(i === state.selected){
@@ -254,9 +374,18 @@ function draw(){
       dot(qs, "#0f766e", 6);
       label(qs, name(i)+"' ("+fmt(qr.x)+", "+fmt(qr.y)+")", "#0f766e");
     }
-    dot(s, "#c2410c", i===state.selected?7:6);
-    label(s, name(i)+" ("+fmt(r.x)+", "+fmt(r.y)+")", "#1c2430");
+    dot(s, p.color || "#c2410c", i===state.selected?7:6);
+    label(s, name(i)+" ("+fmt(r.x)+", "+fmt(r.y)+")", p.color || "#1c2430");
   });
+
+  const sel = state.points[state.selected], bar = $("ctxbar");
+  if(sel){
+    const ss = toScreen(sel);
+    bar.style.display = "flex";
+    bar.style.left = Math.max(64, Math.min(w-250, ss.x+16))+"px";
+    bar.style.top = Math.max(8, Math.min(h-56, ss.y-52))+"px";
+    if(document.activeElement !== $("ctxColor")) $("ctxColor").value = sel.color || "#c2410c";
+  } else bar.style.display = "none";
 
   dot(o, "#1c2430", 4.5);
   ctx.fillStyle = "#1c2430"; ctx.font = "600 12px system-ui";
@@ -279,20 +408,136 @@ function arrow(from,to,color,text){
 }
 const name = i => String.fromCharCode(65 + (i % 26)) + (i>=26 ? Math.floor(i/26) : "");
 
+function mcCompute(){
+  const cx = state.origin.x + (parseInt($("mcx").value)||0);
+  const cy = state.origin.y + (parseInt($("mcy").value)||0);
+  const r = Math.max(1, Math.min(30, parseInt($("mcr").value)||6));
+  const steps = [];
+  let x = 0, y = r, d = 1 - r;
+  while(x <= y){
+    steps.push({x, y, d, cx, cy, r});
+    x++;
+    if(d < 0){ d += 2*x + 1; }
+    else { y--; d += 2*(x-y) + 1; }
+  }
+  return steps;
+}
+function mcOctants(s){
+  const pts = [[s.x,s.y],[s.y,s.x],[s.y,-s.x],[s.x,-s.y],[-s.x,-s.y],[-s.y,-s.x],[-s.y,s.x],[-s.x,s.y]];
+  const seen = new Set(), out = [];
+  pts.forEach(([dx,dy])=>{
+    const k = dx+","+dy;
+    if(!seen.has(k)){ seen.add(k); out.push({x:s.cx+dx, y:s.cy+dy, dx, dy}); }
+  });
+  return out;
+}
+function drawMidpoint(){
+  const steps = state.mc.steps;
+  if(!steps.length || !state.mc.shown) return;
+  const s0 = steps[0], c = toScreen({x:s0.cx, y:s0.cy});
+  ctx.strokeStyle = "rgba(124,58,237,.45)"; ctx.lineWidth = 1.6; ctx.setLineDash([6,5]);
+  ctx.beginPath(); ctx.arc(c.x, c.y, s0.r*state.scale, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  dot(c, "#7c3aed", 5);
+  label(c, "pusat r="+s0.r, "#7c3aed");
+  steps.slice(0, state.mc.shown).forEach((s,idx)=>{
+    const now = idx === state.mc.shown-1;
+    mcOctants(s).forEach(p=>{
+      const sp = toScreen(p), half = Math.max(4, state.scale*0.42);
+      ctx.fillStyle = now ? "rgba(219,39,119,.9)" : "rgba(124,58,237,.55)";
+      ctx.fillRect(sp.x-half, sp.y-half, half*2, half*2);
+      ctx.strokeStyle = "#fffdf7"; ctx.lineWidth = 1.4;
+      ctx.strokeRect(sp.x-half, sp.y-half, half*2, half*2);
+    });
+  });
+}
+function mcRender(){
+  const steps = state.mc.steps, shown = state.mc.shown, box = $("mcSteps");
+  if(!steps.length){
+    box.textContent = "Tekan Langkah berikut buat mulai. Titik awal selalu (0, r) dengan d = 1 - r.";
+    return;
+  }
+  const lines = steps.slice(0, shown).map((s,i)=>{
+    const oct = mcOctants(s).map(p=>"("+p.dx+", "+p.dy+")").join(" ");
+    const next = i+1 < steps.length
+      ? (s.d < 0 ? "d < 0, berikutnya ke timur (x naik, y tetap)" : "d >= 0, berikutnya ke tenggara (x naik, y turun)")
+      : "x sudah melewati y, oktan selesai, lingkaran penuh dari simetri";
+    const txt = "Langkah "+(i+1)+": (x, y) = ("+s.x+", "+s.y+"), d = "+s.d+"\n  8 simetri: "+oct+"\n  "+next;
+    return i === shown-1 ? '<span class="now">'+txt+"</span>" : txt;
+  });
+  box.innerHTML = lines.join("\n") +
+    (shown < steps.length ? "\n... masih "+(steps.length-shown)+" langkah lagi" :
+     "\nSelesai, "+steps.length+" langkah buat r = "+steps[0].r+".");
+  box.scrollTop = box.scrollHeight;
+}
+function mcEnsure(){
+  if(!state.mc.steps.length){ state.mc.steps = mcCompute(); state.mc.shown = 0; }
+}
+function mcStep(){
+  mcEnsure();
+  if(state.mc.shown < state.mc.steps.length) state.mc.shown++;
+  mcRender(); draw();
+}
+function mcStop(){ clearInterval(state.mc.timer); state.mc.timer = null; $("mcPlay").textContent = "Play"; }
+function mcReset(){ mcStop(); state.mc.steps = []; state.mc.shown = 0; mcRender(); draw(); }
+
+function deletePoint(i){
+  state.points.splice(i,1);
+  state.lines = state.lines
+    .filter(ln => ln.a!==i && ln.b!==i)
+    .map(ln => ({a: ln.a>i?ln.a-1:ln.a, b: ln.b>i?ln.b-1:ln.b, color: ln.color}));
+  state.selected = Math.max(0, Math.min(state.selected, state.points.length-1));
+  sync();
+}
+function renderLines(){
+  const opts = state.points.map((p,i)=>'<option value="'+i+'">'+name(i)+'</option>').join("");
+  const from = $("lineFrom"), to = $("lineTo"), fv = from.value, tv = to.value;
+  from.innerHTML = opts; to.innerHTML = opts;
+  if(state.points.length){
+    from.value = state.points[fv] ? fv : state.selected;
+    to.value = state.points[tv] && tv!==from.value ? tv : (state.selected+1)%state.points.length;
+  }
+  const ul = $("lines"); ul.innerHTML = "";
+  if(!state.lines.length) ul.innerHTML = '<li class="empty">Belum ada garis. Pilih dua titik lalu tekan Sambung.</li>';
+  state.lines.forEach((ln,i)=>{
+    const A = state.points[ln.a], B = state.points[ln.b];
+    if(!A || !B) return;
+    const mid = rel({x:(A.x+B.x)/2, y:(A.y+B.y)/2});
+    const len = Math.hypot(B.x-A.x, B.y-A.y);
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="bar" style="background:'+ln.color+'"></span>'+
+      '<span class="grow" style="flex:1"><b>'+name(ln.a)+' - '+name(ln.b)+'</b> '+
+      '<span class="mono">panjang '+fmt(len)+', tengah ('+fmt(mid.x)+', '+fmt(mid.y)+')</span></span>';
+    const col = document.createElement("input");
+    col.type = "color"; col.value = ln.color; col.style.width = "34px"; col.style.height = "34px";
+    col.title = "Warna garis"; col.setAttribute("aria-label","Warna garis "+name(ln.a)+" ke "+name(ln.b));
+    col.oninput = () => { ln.color = col.value; sync(); };
+    const del = document.createElement("button");
+    del.className = "small"; del.textContent = "Hapus";
+    del.onclick = () => { state.lines.splice(i,1); sync(); };
+    li.append(col, del);
+    ul.append(li);
+  });
+}
 function renderList(){
   const ul = $("points"); ul.innerHTML = "";
   if(!state.points.length){ ul.innerHTML = '<li class="empty">Belum ada titik. Pakai mode Tambah titik lalu klik canvas.</li>'; }
   state.points.forEach((p,i)=>{
     const r = rel(p), li = document.createElement("li");
-    li.innerHTML = '<span class="dot"></span><span class="grow"><b>'+name(i)+'</b> '+
+    li.innerHTML = '<span class="dot" style="background:'+(p.color||"#c2410c")+'"></span><span class="grow"><b style="color:'+(p.color||"#c2410c")+'">'+name(i)+'</b> '+
       '<span class="mono">('+fmt(r.x)+', '+fmt(r.y)+')</span></span>';
     const mk = (txt,fn)=>{ const b=document.createElement("button"); b.className="small"; b.textContent=txt; b.onclick=fn; return b; };
-    li.append(mk("Pilih",()=>{state.selected=i;draw();}),
-              mk("Poros",()=>{state.origin={...p};sync();}),
-              mk("Hapus",()=>{state.points.splice(i,1);state.selected=0;sync();}));
-    li.onclick = e => { if(e.target.tagName!=="BUTTON"){ state.selected=i; draw(); } };
+    const col = document.createElement("input");
+    col.type = "color"; col.value = p.color || "#c2410c";
+    col.title = "Warna titik "+name(i); col.setAttribute("aria-label","Warna titik "+name(i));
+    col.oninput = () => { p.color = col.value; sync(); };
+    li.append(col,
+              mk("Pilih",()=>{state.selected=i;draw();}),
+              mk("Poros",()=>{state.origin={x:p.x,y:p.y};sync();}),
+              mk("Hapus",()=>deletePoint(i)));
+    li.onclick = e => { if(e.target.tagName!=="BUTTON" && e.target.tagName!=="INPUT"){ state.selected=i; draw(); } };
     ul.append(li);
   });
+  renderLines();
   const [a,b,c,d] = state.matrix, det = a*d-b*c;
   $("matrixInfo").textContent = "det = "+fmt(det)+
     (Math.abs(det)<1e-9 ? " (tidak punya invers, bidang runtuh)" :
@@ -326,11 +571,15 @@ $("apply").onclick = () => { readMatrix(); animate(1); };
 $("unapply").onclick = () => animate(0);
 $("showGridT").onchange = draw;
 
+function setMode(mode){
+  state.mode = mode;
+  [...$("modes").children].forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));
+  [...$("toolbar").querySelectorAll("button[data-mode]")].forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));
+  cv.className = mode==="pan" ? "" : "add";
+}
 $("modes").onclick = e => {
   const b = e.target.closest("button"); if(!b) return;
-  state.mode = b.dataset.mode;
-  [...$("modes").children].forEach(x=>x.classList.toggle("on",x===b));
-  cv.className = state.mode==="pan" ? "" : "add";
+  setMode(b.dataset.mode);
 };
 $("snap").onchange = e => state.snap = e.target.checked;
 $("bg").onchange = e => { state.bg = e.target.value; draw(); };
@@ -341,23 +590,86 @@ function setScale(s){ state.scale = Math.max(14,Math.min(140,s)); $("scale").val
 $("resetOrigin").onclick = () => { state.origin={x:0,y:0}; sync(); };
 $("resetView").onclick = () => { const r=cv.parentElement.getBoundingClientRect();
   state.cx=r.width/2; state.cy=r.height/2; setScale(48); };
-$("addPoint").onclick = () => {
+function addPointFromInput(){
   state.points.push({x:state.origin.x+(parseFloat($("px").value)||0),
-                     y:state.origin.y+(parseFloat($("py").value)||0)});
+                     y:state.origin.y+(parseFloat($("py").value)||0),
+                     color:$("pointColor").value});
   state.selected = state.points.length-1; sync();
+}
+$("addPoint").onclick = addPointFromInput;
+
+PALETTE.forEach(c=>{
+  const b = document.createElement("button");
+  b.style.background = c; b.title = c; b.setAttribute("aria-label","Warna "+c);
+  if(c === $("pointColor").value) b.className = "on";
+  b.onclick = () => {
+    $("pointColor").value = c;
+    [...$("swatches").children].forEach(x=>x.classList.toggle("on",x===b));
+  };
+  $("swatches").append(b);
+});
+$("pointColor").oninput = e => {
+  [...$("swatches").children].forEach(x=>x.classList.toggle("on",x.title===e.target.value));
 };
 
+$("addLine").onclick = () => {
+  const a = +$("lineFrom").value, b = +$("lineTo").value;
+  if(!state.points[a] || !state.points[b] || a===b) return;
+  if(state.lines.some(ln=>(ln.a===a&&ln.b===b)||(ln.a===b&&ln.b===a))) return;
+  state.lines.push({a, b, color:$("lineColor").value});
+  sync();
+};
+
+$("mcStep").onclick = mcStep;
+$("mcAll").onclick = () => { mcStop(); mcEnsure(); state.mc.shown = state.mc.steps.length; mcRender(); draw(); };
+$("mcReset").onclick = mcReset;
+$("mcPlay").onclick = () => {
+  if(state.mc.timer){ mcStop(); return; }
+  mcEnsure();
+  if(state.mc.shown >= state.mc.steps.length) state.mc.shown = 0;
+  $("mcPlay").textContent = "Pause";
+  state.mc.timer = setInterval(()=>{
+    mcStep();
+    if(state.mc.shown >= state.mc.steps.length) mcStop();
+  }, 800);
+};
+["mcx","mcy","mcr"].forEach(id => $(id).addEventListener("input", mcReset));
+$("mcFromPoint").onclick = () => {
+  const p = state.points[state.selected]; if(!p) return;
+  const r = rel(p);
+  $("mcx").value = Math.round(r.x); $("mcy").value = Math.round(r.y); mcReset();
+};
+$("mcFromOrigin").onclick = () => { $("mcx").value = 0; $("mcy").value = 0; mcReset(); };
+
 const pointers = new Map(); let drag = null, pinch = 0;
+function hitPoint(sx, sy){
+  let best=-1, bd=1e9;
+  state.points.forEach((p,i)=>{ const s=toScreen(p), d=Math.hypot(s.x-sx,s.y-sy);
+    if(d<bd){bd=d;best=i;} });
+  return bd<30 ? best : -1;
+}
 cv.addEventListener("pointerdown", e => {
   cv.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
-  drag = {x:e.offsetX,y:e.offsetY,moved:false};
-  if(pointers.size===2){ const [p,q]=[...pointers.values()]; pinch=Math.hypot(p.x-q.x,p.y-q.y); }
+  const hit = hitPoint(e.offsetX, e.offsetY);
+  const o = toScreen(state.origin);
+  const hitOrigin = Math.hypot(o.x-e.offsetX, o.y-e.offsetY) < 24;
+  drag = {x:e.offsetX, y:e.offsetY, moved:false,
+          point: hit>=0 ? hit : -1,
+          origin: hit<0 && hitOrigin};
+  if(hit>=0 && state.connectFrom>=0 && hit!==state.connectFrom){
+    const a = state.connectFrom;
+    if(!state.lines.some(ln=>(ln.a===a&&ln.b===hit)||(ln.a===hit&&ln.b===a)))
+      state.lines.push({a, b:hit, color:$("lineColor").value});
+    state.connectFrom = -1; state.selected = hit; drag.point = -1; sync();
+  }
+  else if(hit>=0){ state.selected = hit; draw(); }
+  if(pointers.size===2){ const [p,q]=[...pointers.values()]; pinch=Math.hypot(p.x-q.x,p.y-q.y); drag.point=-1; drag.origin=false; }
 });
 cv.addEventListener("pointermove", e => {
   const wpt = toWorld(e.offsetX,e.offsetY);
   readout.textContent = "x "+fmt(wpt.x-state.origin.x)+", y "+fmt(wpt.y-state.origin.y);
-  if(!pointers.has(e.pointerId)) return;
+  if(!pointers.has(e.pointerId) || !drag) return;
   const prev = pointers.get(e.pointerId);
   pointers.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(pointers.size===2){
@@ -365,24 +677,30 @@ cv.addEventListener("pointermove", e => {
     if(pinch) setScale(state.scale*d/pinch);
     pinch=d; drag.moved=true; return;
   }
-  if(drag && Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4) drag.moved=true;
-  if(drag && drag.moved && state.mode==="pan"){
+  if(Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4) drag.moved=true;
+  if(!drag.moved) return;
+  if(drag.point>=0){
+    let w = toWorld(e.offsetX,e.offsetY);
+    if(state.snap) w = {x:Math.round(w.x), y:Math.round(w.y)};
+    else w = {x:Math.round(w.x*10)/10, y:Math.round(w.y*10)/10};
+    const p = state.points[drag.point];
+    if(p && (p.x!==w.x || p.y!==w.y)){ p.x=w.x; p.y=w.y; sync(); }
+    readout.textContent = name(drag.point)+" x "+fmt(w.x-state.origin.x)+", y "+fmt(w.y-state.origin.y);
+  } else if(drag.origin){
+    let w = toWorld(e.offsetX,e.offsetY);
+    if(state.snap) w = {x:Math.round(w.x), y:Math.round(w.y)};
+    if(state.origin.x!==w.x || state.origin.y!==w.y){ state.origin=w; sync(); }
+  } else {
     state.cx += e.offsetX-prev.x; state.cy += e.offsetY-prev.y; draw();
   }
 });
 cv.addEventListener("pointerup", e => {
   pointers.delete(e.pointerId);
-  if(drag && !drag.moved){
+  if(drag && !drag.moved && drag.point<0 && !drag.origin){
     let wpt = toWorld(e.offsetX,e.offsetY);
     if(state.snap) wpt = {x:Math.round(wpt.x), y:Math.round(wpt.y)};
-    if(state.mode==="add"){ state.points.push(wpt); state.selected=state.points.length-1; sync(); }
-    else if(state.mode==="origin"){ state.origin=wpt; sync(); }
-    else {
-      let best=-1,bd=1e9;
-      state.points.forEach((p,i)=>{ const s=toScreen(p), d=Math.hypot(s.x-e.offsetX,s.y-e.offsetY);
-        if(d<bd){bd=d;best=i;} });
-      if(best>=0 && bd<28){ state.selected=best; draw(); }
-    }
+    if(state.mode==="origin"){ state.origin=wpt; sync(); }
+    else { wpt.color = $("pointColor").value; state.points.push(wpt); state.selected=state.points.length-1; sync(); }
   }
   drag=null;
 });
@@ -394,6 +712,75 @@ cv.addEventListener("wheel", e => {
   const after = toScreen(before);
   state.cx += e.offsetX-after.x; state.cy += e.offsetY-after.y; draw();
 },{passive:false});
+
+$("toolbar").onclick = e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.mode) setMode(b.dataset.mode);
+};
+$("tbZoomIn").onclick = () => setScale(state.scale*1.25);
+$("tbZoomOut").onclick = () => setScale(state.scale/1.25);
+$("tbBg").onclick = () => {
+  const sel = $("bg");
+  sel.selectedIndex = (sel.selectedIndex+1) % sel.options.length;
+  state.bg = sel.value; draw();
+};
+$("tbLine").onclick = () => { state.connectFrom = state.selected; readout.textContent = "klik titik tujuan garis dari "+name(state.selected); };
+$("tbMid").onclick = () => {
+  document.querySelector("aside").classList.remove("hidden");
+  $("mcStep").scrollIntoView({behavior:"smooth", block:"center"});
+  mcStep();
+};
+$("tbPanel").onclick = () => { document.querySelector("aside").classList.toggle("hidden"); resize(); };
+$("ctxColor").oninput = e => {
+  const p = state.points[state.selected];
+  if(p){ p.color = e.target.value; sync(); }
+};
+$("ctxOrigin").onclick = () => {
+  const p = state.points[state.selected];
+  if(p){ state.origin = {x:p.x, y:p.y}; sync(); }
+};
+$("ctxLine").onclick = () => { state.connectFrom = state.selected; readout.textContent = "klik titik tujuan garis dari "+name(state.selected); };
+$("ctxDelete").onclick = () => { if(state.points[state.selected]) deletePoint(state.selected); };
+
+addEventListener("keydown", e => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if(tag==="input" || tag==="select" || tag==="textarea" || e.target.isContentEditable) return;
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const p = state.points[state.selected];
+  if(k==="v") setMode("pan");
+  else if(k==="t") setMode("add");
+  else if(k==="o") setMode("origin");
+  else if(k==="enter"){ e.preventDefault(); addPointFromInput(); }
+  else if((k==="delete" || k==="backspace") && p){ e.preventDefault(); deletePoint(state.selected); }
+  else if(k==="tab" && state.points.length){
+    e.preventDefault();
+    state.selected = (state.selected + (e.shiftKey?-1:1) + state.points.length) % state.points.length;
+    sync();
+  }
+  else if(k.startsWith("arrow") && p){
+    e.preventDefault();
+    if(k==="arrowleft") p.x--; else if(k==="arrowright") p.x++;
+    else if(k==="arrowup") p.y++; else if(k==="arrowdown") p.y--;
+    sync();
+  }
+  else if(k==="0"){ state.origin={x:0,y:0}; sync(); }
+  else if(k==="f") $("resetView").click();
+  else if(k==="+" || k==="=") setScale(state.scale*1.25);
+  else if(k==="-" || k==="_") setScale(state.scale/1.25);
+  else if(k==="m"){ readMatrix(); animate(1); }
+  else if(k==="b"){
+    const sel = $("bg");
+    sel.selectedIndex = (sel.selectedIndex+1) % sel.options.length;
+    state.bg = sel.value; draw();
+  }
+  else if(k==="l" && state.points.length>1){
+    state.connectFrom = state.selected;
+    readout.textContent = "klik titik tujuan garis dari "+name(state.selected);
+  }
+  else if(k===" "){ e.preventDefault(); mcStep(); }
+  else if(k==="p") $("mcPlay").click();
+});
 
 resize(); sync();
 </script>

@@ -14,3 +14,8 @@ Web statis buat belajar proyeksi koordinat Kartesius dan transformasi matriks 2x
 Buka `index.html` di browser, atau kunjungi versi GitHub Pages-nya.
 
 Desain mengikuti `DESIGN.md`.
+- Shortcut keyboard lengkap, ditampilkan di panel, tidak bentrok saat mengetik input.
+- Warna tiap titik dan garis penghubung antar titik, lengkap dengan panjang dan titik tengah garis.
+- Mode praktek midpoint circle algorithm langkah demi langkah, 8 simetri oktan dan decision parameter tiap langkah, bisa play otomatis.
+- Interaksi canvas mengalir tanpa ganti tools: klik kosong tambah titik, seret titik pindah titik, seret kosong geser canvas, roda mouse atau cubit zoom.
+- Toolbar vertikal melayang di sisi kiri canvas, toolbar kontekstual dekat titik terpilih (warna, poros, garis, hapus), panel bisa disembunyikan.
