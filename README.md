@@ -18,4 +18,7 @@ Desain mengikuti `DESIGN.md`.
 - Warna tiap titik dan garis penghubung antar titik, lengkap dengan panjang dan titik tengah garis.
 - Mode praktek midpoint circle algorithm langkah demi langkah, 8 simetri oktan dan decision parameter tiap langkah, bisa play otomatis.
 - Interaksi canvas mengalir tanpa ganti tools: klik kosong tambah titik, seret titik pindah titik, seret kosong geser canvas, roda mouse atau cubit zoom.
-- Toolbar vertikal melayang di sisi kiri canvas, toolbar kontekstual dekat titik terpilih (warna, poros, garis, hapus), panel bisa disembunyikan.
+- Toolbar vertikal melayang di sisi kiri canvas, toolbar kontekstual dekat titik terpilih (warna, poros, garis, bentuk, hapus), panel bisa disembunyikan.
+- Pewarnaan bidang bentuk: alat poligon ala GeoGebra, klik titik sudut berurutan lalu klik titik pertama lagi buat menutup, bidang di dalam garis terisi warna transparan yang bisa diganti warna dan tingkat isinya. Rangkaian garis yang sudah tertutup juga bisa diwarnai otomatis.
+- Luas bentuk dihitung dan tampil di canvas, daftar bentuk, dan daftar objek. Sesudah transformasi matriks, luas sesudahnya tampil sebagai luas awal dikali |det|.
+- Daftar objek ala algebra view GeoGebra: titik, garis, dan bentuk dengan nilai, panjang, atau luasnya, bisa dipilih dari daftar. Nama titik dan bentuk bisa diganti, titik sudut bentuk bebas diseret dan bidang serta luasnya mengikuti.

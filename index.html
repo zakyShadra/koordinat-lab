@@ -25,7 +25,7 @@ canvas.add{cursor:crosshair}
   box-shadow:0 4px 18px rgba(28,36,48,.10)}
 #toolbar button{width:42px;height:42px;min-height:42px;padding:0;font-size:16px;line-height:1}
 #toolbar .sep{height:1px;background:var(--line);margin:2px 4px}
-#ctxbar{position:absolute;display:none;gap:5px;align-items:center;background:var(--panel);
+#ctxbar{position:absolute;display:none;gap:5px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 76px);background:var(--panel);
   border:1px solid var(--line);border-radius:9px;padding:5px;z-index:6;box-shadow:0 4px 16px rgba(28,36,48,.14)}
 #ctxbar button{min-height:34px;padding:5px 8px;font-size:12.5px}
 #ctxbar input[type=color]{width:34px;height:34px}
@@ -68,6 +68,13 @@ input[type=color]{width:40px;height:40px;padding:2px;border:1px solid var(--line
 #lines{list-style:none;margin:0;padding:0;display:grid;gap:7px}
 #lines li{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;font-size:13px}
 #lines .bar{width:22px;height:5px;border-radius:3px;flex:none}
+#shapes,#objects{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+#shapes li,#objects li{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;font-size:13px;cursor:pointer}
+#shapes li.sel,#objects li.sel,#lines li.sel{outline:2px solid var(--accent);outline-offset:-1px}
+#shapes .fill{width:22px;height:16px;border-radius:4px;flex:none;border:1px solid rgba(28,36,48,.25)}
+#shapes input[type=text],#points input[type=text]{width:86px;font:13px system-ui;padding:5px 6px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+#points input[type=text]{width:48px;font-weight:700}
+#objects .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 kbd{font:12px ui-monospace,monospace;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 6px;white-space:nowrap}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px;align-items:center}
 #mcSteps{font:12.5px ui-monospace,monospace;line-height:1.65;max-height:190px;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:9px;white-space:pre-wrap}
@@ -94,6 +101,7 @@ kbd{font:12px ui-monospace,monospace;background:#fff;border:1px solid var(--line
       <button data-mode="origin" title="Pindah poros (O)">&#8853;</button>
       <div class="sep"></div>
       <button id="tbLine" title="Hubungkan garis dari titik terpilih, lalu klik titik tujuan (L)">&#9585;</button>
+      <button data-mode="polygon" title="Alat poligon: klik titik sudut berurutan, klik titik pertama lagi buat menutup bentuk (G)">&#9651;</button>
       <button id="tbMid" title="Praktek midpoint circle (Spasi langkah, P play)">&#9711;</button>
       <button id="tbBg" title="Ganti background (B)">&#9638;</button>
       <div class="sep"></div>
@@ -105,6 +113,7 @@ kbd{font:12px ui-monospace,monospace;background:#fff;border:1px solid var(--line
       <input type="color" id="ctxColor" value="#c2410c" aria-label="Warna titik terpilih" title="Warna titik">
       <button id="ctxOrigin" title="Jadikan poros">Poros</button>
       <button id="ctxLine" title="Hubungkan garis, lalu klik titik tujuan">Garis</button>
+      <button id="ctxShape" title="Mulai bentuk poligon dari titik ini (G)">Bentuk</button>
       <button id="ctxDelete" title="Hapus titik (Del)">Hapus</button>
     </div>
     <div id="readout">x 0, y 0</div>
@@ -116,8 +125,9 @@ kbd{font:12px ui-monospace,monospace;background:#fff;border:1px solid var(--line
         <button data-mode="pan" class="on">Geser</button>
         <button data-mode="add">Tambah titik</button>
         <button data-mode="origin">Pindah poros</button>
+        <button data-mode="polygon">Poligon</button>
       </div>
-      <p class="note">Poros adalah titik acuan sumbu Kartesius. Koordinat semua titik dihitung dari poros, jadi sumbu bisa ditaruh di titik mana pun.</p>
+      <p class="note">Poros adalah titik acuan sumbu Kartesius. Koordinat semua titik dihitung dari poros, jadi sumbu bisa ditaruh di titik mana pun. Alat poligon ala GeoGebra: klik titik sudut berurutan, klik titik pertama lagi buat menutup, bidangnya langsung terisi warna.</p>
       <div class="row" style="margin-top:9px">
         <label><input type="checkbox" id="snap" checked> Snap ke grid</label>
         <button class="small" id="resetOrigin">Poros ke (0, 0)</button>
@@ -140,6 +150,12 @@ kbd{font:12px ui-monospace,monospace;background:#fff;border:1px solid var(--line
           <option value="vector">Bidang vektor i dan j</option>
         </select>
       </div>
+    </section>
+
+    <section>
+      <h2>Objek</h2>
+      <ul id="objects"></ul>
+      <p class="note">Daftar objek ala algebra view GeoGebra. Klik barisnya buat memilih titik, garis, atau bentuk di canvas. Nama titik dan bentuk bisa diganti dari daftar di bawah.</p>
     </section>
 
     <section>
@@ -170,6 +186,22 @@ kbd{font:12px ui-monospace,monospace;background:#fff;border:1px solid var(--line
       </div>
       <p class="note">Garis tampil dengan panjang dan titik tengahnya. Warna garis bebas dipilih, tidak harus sama dengan warna titiknya.</p>
       <ul id="lines" style="margin-top:10px"></ul>
+    </section>
+
+    <section>
+      <h2>Bentuk dan luas</h2>
+      <div class="row">
+        <span style="font-size:13px">Warna bidang</span>
+        <input type="color" id="shapeColor" value="#0f766e" aria-label="Warna bidang bentuk">
+        <label>Isi <input type="range" id="shapeOpacity" min="10" max="70" value="30" style="width:90px;flex:none"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="primary" id="startShape">Buat bentuk (G)</button>
+        <button id="finishShape">Tutup bentuk</button>
+        <button id="detectShapes">Warnai dari garis tertutup</button>
+      </div>
+      <p class="note" id="shapeHint">Klik Buat bentuk, lalu klik titik sudut berurutan di canvas. Klik area kosong buat titik sudut baru, klik titik pertama lagi buat menutup. Bidang di dalam garis langsung terisi warna dan luasnya dihitung. Garis yang sudah membentuk rangkaian tertutup juga bisa diwarnai otomatis.</p>
+      <ul id="shapes" style="margin-top:10px"></ul>
     </section>
 
     <section>
@@ -243,6 +275,8 @@ kbd{font:12px ui-monospace,monospace;background:#fff;border:1px solid var(--line
         <span><kbd>M</kbd></span><span>Terapkan matriks</span>
         <span><kbd>B</kbd></span><span>Ganti background berikutnya</span>
         <span><kbd>L</kbd></span><span>Hubungkan garis dari titik terpilih, lalu klik titik tujuan</span>
+        <span><kbd>G</kbd></span><span>Alat poligon, klik titik sudut berurutan, G lagi atau klik titik pertama buat menutup</span>
+        <span><kbd>Esc</kbd></span><span>Batalkan bentuk yang lagi dibuat</span>
         <span><kbd>Spasi</kbd></span><span>Langkah midpoint circle berikut</span>
         <span><kbd>P</kbd></span><span>Play atau pause midpoint circle</span>
       </div>
@@ -258,8 +292,10 @@ const readout = document.getElementById("readout");
 const state = {
   scale: 48, cx: 0, cy: 0, mode: "pan", bg: "grid", snap: true,
   origin: {x: 0, y: 0},
-  points: [{x:3,y:2,color:"#c2410c"},{x:-2,y:3,color:"#2563eb"},{x:1,y:-3,color:"#0f766e"}],
-  lines: [{a:0,b:1,color:"#2563eb"}],
+  points: [{x:3,y:2,color:"#c2410c",name:"A"},{x:-2,y:3,color:"#2563eb",name:"B"},{x:1,y:-3,color:"#0f766e",name:"C"}],
+  lines: [{a:0,b:1,color:"#2563eb"},{a:1,b:2,color:"#0f766e"},{a:2,b:0,color:"#c2410c"}],
+  shapes: [{pts:[0,1,2],color:"#0f766e",opacity:.3,custom:""}],
+  selectedLine: -1, selectedShape: 0, draftShape: [],
   matrix: [1,0,0,1], t: 0, anim: null, selected: 0,
   mc: {steps:[], shown:0, timer:null}, connectFrom: -1
 };
@@ -267,6 +303,29 @@ const PALETTE = ["#c2410c","#2563eb","#0f766e","#b91c1c","#7c3aed","#db2777","#c
 const $ = id => document.getElementById(id);
 const fmt = n => (Math.round(n*100)/100).toString().replace("-", "−");
 const rel = p => ({x: p.x - state.origin.x, y: p.y - state.origin.y});
+const letter = i => String.fromCharCode(65 + (i % 26)) + (i>=26 ? Math.floor(i/26) : "");
+function nextName(){
+  const used = new Set(state.points.map(p=>p.name));
+  for(let i=0;i<200;i++) if(!used.has(letter(i))) return letter(i);
+  return "P"+state.points.length;
+}
+function shapeArea(pts){
+  let sum = 0;
+  pts.forEach((idx,i)=>{
+    const p = state.points[idx], q = state.points[pts[(i+1)%pts.length]];
+    if(p && q) sum += p.x*q.y - q.x*p.y;
+  });
+  return Math.abs(sum)/2;
+}
+function shapeName(sh){
+  if(sh.custom) return sh.custom;
+  const names = sh.pts.map(i=>name(i)).join("");
+  return (sh.pts.length===3 ? "Segitiga " : sh.pts.length===4 ? "Segiempat " : "Poligon ") + names;
+}
+function hexRgba(hex, alpha){
+  const n = parseInt(hex.slice(1),16);
+  return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+alpha+")";
+}
 
 function resize(){
   const r = cv.parentElement.getBoundingClientRect(), d = devicePixelRatio || 1;
@@ -320,6 +379,50 @@ function draw(){
     }
   }
 
+  const drawShape = (sh, ptsWorld, fill, stroke, dashed) => {
+    if(ptsWorld.length < 3) return;
+    ctx.beginPath();
+    ptsWorld.forEach((p,i)=>{ const s=toScreen(p); i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y); });
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = stroke; ctx.lineWidth = 2.4; ctx.lineJoin = "round";
+    if(dashed) ctx.setLineDash([7,5]);
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+  state.shapes.forEach((sh,si)=>{
+    const pts = sh.pts.map(i=>state.points[i]).filter(Boolean);
+    drawShape(sh, pts, hexRgba(sh.color, sh.opacity ?? .3),
+              si===state.selectedShape ? "#1c2430" : sh.color, false);
+    if(state.t > 0){
+      const tpts = pts.map(p=>transform(p));
+      drawShape(sh, tpts, "rgba(15,118,110,.22)", "#0f766e", true);
+      const tc = tpts.reduce((a,p)=>({x:a.x+p.x/tpts.length,y:a.y+p.y/tpts.length}),{x:0,y:0});
+      const detNow = (()=>{ const [a,b,c,d]=curMatrix(); return Math.abs(a*d-b*c); })();
+      label(toScreen(tc), "luas' "+fmt(shapeArea(sh.pts)*detNow), "#0f766e");
+    }
+    if(pts.length){
+      const c = pts.reduce((a,p)=>({x:a.x+p.x/pts.length,y:a.y+p.y/pts.length}),{x:0,y:0});
+      const sc = toScreen(c), txt = shapeName(sh)+" luas "+fmt(shapeArea(sh.pts));
+      ctx.font = "600 13px ui-monospace,monospace";
+      const tw = ctx.measureText(txt).width;
+      ctx.fillStyle = "rgba(247,245,239,.88)"; ctx.fillRect(sc.x-tw/2-4, sc.y+8, tw+8, 19);
+      ctx.fillStyle = sh.color; ctx.fillText(txt, sc.x-tw/2, sc.y+22);
+    }
+  });
+  if(state.draftShape.length){
+    ctx.strokeStyle = $("shapeColor").value; ctx.lineWidth = 2.6; ctx.setLineDash([7,5]);
+    ctx.beginPath();
+    state.draftShape.forEach((idx,i)=>{
+      const s = toScreen(state.points[idx]); i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+    state.draftShape.forEach((idx,i)=>{
+      const s = toScreen(state.points[idx]);
+      dot(s, i===0 ? "#db2777" : $("shapeColor").value, i===0?9:7);
+      label(s, String(i+1), "#db2777");
+    });
+  }
+
   if(state.t > 0 && $("showGridT").checked){
     ctx.strokeStyle = "rgba(15,118,110,.4)"; ctx.lineWidth = 1;
     const line = (p,q) => { const A=toScreen(transform(p)), B=toScreen(transform(q));
@@ -347,11 +450,11 @@ function draw(){
 
   drawMidpoint();
 
-  state.lines.forEach(ln => {
+  state.lines.forEach((ln,li) => {
     const A = state.points[ln.a], B = state.points[ln.b];
     if(!A || !B) return;
     const sa = toScreen(A), sb = toScreen(B);
-    ctx.strokeStyle = ln.color; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.strokeStyle = ln.color; ctx.lineWidth = li===state.selectedLine ? 5 : 3; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(sa.x,sa.y); ctx.lineTo(sb.x,sb.y); ctx.stroke();
     const mid = {x:(A.x+B.x)/2, y:(A.y+B.y)/2}, sm = toScreen(mid), mr = rel(mid);
     const len = Math.hypot(B.x-A.x, B.y-A.y);
@@ -382,7 +485,7 @@ function draw(){
   if(sel){
     const ss = toScreen(sel);
     bar.style.display = "flex";
-    bar.style.left = Math.max(64, Math.min(w-250, ss.x+16))+"px";
+    bar.style.left = Math.max(64, Math.min(w-356, ss.x+16))+"px";
     bar.style.top = Math.max(8, Math.min(h-56, ss.y-52))+"px";
     if(document.activeElement !== $("ctxColor")) $("ctxColor").value = sel.color || "#c2410c";
   } else bar.style.display = "none";
@@ -406,7 +509,7 @@ function arrow(from,to,color,text){
   ctx.closePath(); ctx.fill();
   if(text){ ctx.font="700 14px ui-monospace,monospace"; ctx.fillText(text,B.x+7,B.y-7); }
 }
-const name = i => String.fromCharCode(65 + (i % 26)) + (i>=26 ? Math.floor(i/26) : "");
+function name(i){ const p = state.points[i]; return (p && p.name) || letter(i); }
 
 function mcCompute(){
   const cx = state.origin.x + (parseInt($("mcx").value)||0);
@@ -485,6 +588,12 @@ function deletePoint(i){
   state.lines = state.lines
     .filter(ln => ln.a!==i && ln.b!==i)
     .map(ln => ({a: ln.a>i?ln.a-1:ln.a, b: ln.b>i?ln.b-1:ln.b, color: ln.color}));
+  state.shapes = state.shapes
+    .filter(sh => !sh.pts.includes(i))
+    .map(sh => ({...sh, pts: sh.pts.map(x=>x>i?x-1:x)}));
+  state.draftShape = state.draftShape.filter(x=>x!==i).map(x=>x>i?x-1:x);
+  state.selectedLine = -1;
+  state.selectedShape = Math.min(state.selectedShape, state.shapes.length-1);
   state.selected = Math.max(0, Math.min(state.selected, state.points.length-1));
   sync();
 }
@@ -504,6 +613,8 @@ function renderLines(){
     const mid = rel({x:(A.x+B.x)/2, y:(A.y+B.y)/2});
     const len = Math.hypot(B.x-A.x, B.y-A.y);
     const li = document.createElement("li");
+    if(i===state.selectedLine) li.className = "sel";
+    li.onclick = e => { if(e.target.tagName!=="BUTTON" && e.target.tagName!=="INPUT"){ state.selectedLine=i; state.selected=ln.a; sync(); } };
     li.innerHTML = '<span class="bar" style="background:'+ln.color+'"></span>'+
       '<span class="grow" style="flex:1"><b>'+name(ln.a)+' - '+name(ln.b)+'</b> '+
       '<span class="mono">panjang '+fmt(len)+', tengah ('+fmt(mid.x)+', '+fmt(mid.y)+')</span></span>';
@@ -518,31 +629,136 @@ function renderLines(){
     ul.append(li);
   });
 }
+function renderShapes(){
+  const ul = $("shapes"); ul.innerHTML = "";
+  if(!state.shapes.length) ul.innerHTML = '<li class="empty">Belum ada bentuk. Tekan G lalu klik titik sudut berurutan.</li>';
+  const [a,b,c,d] = state.matrix, det = Math.abs(a*d-b*c);
+  state.shapes.forEach((sh,i)=>{
+    const area = shapeArea(sh.pts);
+    const li = document.createElement("li");
+    if(i===state.selectedShape) li.className = "sel";
+    li.onclick = e => { if(e.target.tagName!=="BUTTON" && e.target.tagName!=="INPUT"){ state.selectedShape=i; sync(); } };
+    const fill = document.createElement("span");
+    fill.className = "fill"; fill.style.background = hexRgba(sh.color, sh.opacity ?? .3);
+    const nm = document.createElement("input");
+    nm.type = "text"; nm.value = shapeName(sh); nm.title = "Nama bentuk";
+    nm.setAttribute("aria-label","Nama bentuk");
+    nm.onchange = () => { sh.custom = nm.value.trim() === shapeName({...sh,custom:""}) ? "" : nm.value.trim().slice(0,28); sync(); };
+    const info = document.createElement("span");
+    info.className = "grow"; info.style.flex = "1";
+    info.innerHTML = '<span class="mono">'+sh.pts.map(x=>name(x)).join("-")+
+      ' luas '+fmt(area)+'</span>'+
+      (state.t>0 ? '<br><span class="mono">sesudah matriks luas '+fmt(area*det)+' (x'+fmt(det)+')</span>' : "");
+    const col = document.createElement("input");
+    col.type = "color"; col.value = sh.color; col.style.width="34px"; col.style.height="34px";
+    col.title = "Warna bidang"; col.setAttribute("aria-label","Warna bidang "+shapeName(sh));
+    col.oninput = () => { sh.color = col.value; sync(); };
+    const del = document.createElement("button");
+    del.className = "small"; del.textContent = "Hapus";
+    del.onclick = () => { state.shapes.splice(i,1); state.selectedShape = Math.min(state.selectedShape, state.shapes.length-1); sync(); };
+    li.append(fill, nm, info, col, del);
+    ul.append(li);
+  });
+}
+function renderObjects(){
+  const ul = $("objects"); ul.innerHTML = "";
+  const add = (mark, color, text, sel, fn) => {
+    const li = document.createElement("li");
+    if(sel) li.className = "sel";
+    li.innerHTML = '<span style="color:'+color+';font-weight:700">'+mark+'</span><span class="grow mono">'+text+'</span>';
+    li.onclick = fn;
+    ul.append(li);
+  };
+  state.points.forEach((p,i)=>{
+    const r = rel(p);
+    add(name(i), p.color||"#c2410c", name(i)+" = ("+fmt(r.x)+", "+fmt(r.y)+")",
+        i===state.selected, ()=>{ state.selected=i; sync(); });
+  });
+  state.lines.forEach((ln,i)=>{
+    const A=state.points[ln.a], B=state.points[ln.b];
+    if(!A||!B) return;
+    add("-", ln.color, name(ln.a)+"-"+name(ln.b)+" panjang "+fmt(Math.hypot(B.x-A.x,B.y-A.y)),
+        i===state.selectedLine, ()=>{ state.selectedLine=i; state.selected=ln.a; sync(); });
+  });
+  state.shapes.forEach((sh,i)=>{
+    add("▰", sh.color, shapeName(sh)+" luas "+fmt(shapeArea(sh.pts)),
+        i===state.selectedShape, ()=>{ state.selectedShape=i; sync(); });
+  });
+  if(!ul.children.length) ul.innerHTML = '<li class="empty">Belum ada objek.</li>';
+}
+function addShape(pts){
+  if(pts.length < 3) return false;
+  const key = [...pts].sort((x,y)=>x-y).join(",");
+  if(state.shapes.some(sh=>[...sh.pts].sort((x,y)=>x-y).join(",")===key)) return false;
+  const color = $("shapeColor").value;
+  pts.forEach((idx,i)=>{
+    const a = idx, b = pts[(i+1)%pts.length];
+    if(!state.lines.some(ln=>(ln.a===a&&ln.b===b)||(ln.a===b&&ln.b===a)))
+      state.lines.push({a, b, color});
+  });
+  state.shapes.push({pts:[...pts], color, opacity:+$("shapeOpacity").value/100, custom:""});
+  state.selectedShape = state.shapes.length-1;
+  return true;
+}
+function detectShapes(){
+  const adj = state.points.map(()=>[]);
+  state.lines.forEach(ln=>{ if(adj[ln.a]&&adj[ln.b]){ adj[ln.a].push(ln.b); adj[ln.b].push(ln.a); } });
+  let added = 0;
+  const seen = new Set();
+  const dfs = (start, cur, path, visited) => {
+    adj[cur].forEach(nxt=>{
+      if(nxt===start && path.length>=3){
+        const key = [...path].sort((x,y)=>x-y).join(",");
+        if(!seen.has(key)){ seen.add(key); if(addShape(path)) added++; }
+      } else if(!visited.has(nxt) && nxt>start && path.length<12){
+        visited.add(nxt); path.push(nxt); dfs(start,nxt,path,visited); path.pop(); visited.delete(nxt);
+      }
+    });
+  };
+  state.points.forEach((_,i)=>dfs(i,i,[i],new Set([i])));
+  return added;
+}
+function finishShape(){
+  if(state.draftShape.length < 3){
+    readout.textContent = "bentuk butuh minimal 3 titik sudut, sekarang "+state.draftShape.length;
+    return;
+  }
+  addShape(state.draftShape);
+  state.draftShape = [];
+  setMode("pan");
+  readout.textContent = "bentuk tertutup, bidang terisi warna, luas "+fmt(shapeArea(state.shapes[state.selectedShape].pts));
+  sync();
+}
 function renderList(){
   const ul = $("points"); ul.innerHTML = "";
   if(!state.points.length){ ul.innerHTML = '<li class="empty">Belum ada titik. Pakai mode Tambah titik lalu klik canvas.</li>'; }
   state.points.forEach((p,i)=>{
     const r = rel(p), li = document.createElement("li");
-    li.innerHTML = '<span class="dot" style="background:'+(p.color||"#c2410c")+'"></span><span class="grow"><b style="color:'+(p.color||"#c2410c")+'">'+name(i)+'</b> '+
-      '<span class="mono">('+fmt(r.x)+', '+fmt(r.y)+')</span></span>';
+    li.innerHTML = '<span class="dot" style="background:'+(p.color||"#c2410c")+'"></span>'+
+      '<span class="grow mono">('+fmt(r.x)+', '+fmt(r.y)+')</span>';
+    const nm = document.createElement("input");
+    nm.type = "text"; nm.value = name(i); nm.maxLength = 12; nm.title = "Nama titik";
+    nm.setAttribute("aria-label","Nama titik "+name(i));
+    nm.style.color = p.color || "#c2410c";
+    nm.onchange = () => { p.name = nm.value.trim().slice(0,12) || letter(i); sync(); };
     const mk = (txt,fn)=>{ const b=document.createElement("button"); b.className="small"; b.textContent=txt; b.onclick=fn; return b; };
     const col = document.createElement("input");
     col.type = "color"; col.value = p.color || "#c2410c";
     col.title = "Warna titik "+name(i); col.setAttribute("aria-label","Warna titik "+name(i));
     col.oninput = () => { p.color = col.value; sync(); };
-    li.append(col,
+    li.append(nm, col,
               mk("Pilih",()=>{state.selected=i;draw();}),
               mk("Poros",()=>{state.origin={x:p.x,y:p.y};sync();}),
               mk("Hapus",()=>deletePoint(i)));
     li.onclick = e => { if(e.target.tagName!=="BUTTON" && e.target.tagName!=="INPUT"){ state.selected=i; draw(); } };
     ul.append(li);
   });
-  renderLines();
+  renderLines(); renderShapes(); renderObjects();
   const [a,b,c,d] = state.matrix, det = a*d-b*c;
   $("matrixInfo").textContent = "det = "+fmt(det)+
     (Math.abs(det)<1e-9 ? " (tidak punya invers, bidang runtuh)" :
      ", invers = ["+fmt(d/det)+" "+fmt(-b/det)+"; "+fmt(-c/det)+" "+fmt(a/det)+"]")+
-    ", luas berubah x"+fmt(Math.abs(det));
+    ", luas semua bentuk berubah x"+fmt(Math.abs(det))+" = |det|";
 }
 function sync(){ renderList(); draw(); }
 
@@ -551,7 +767,7 @@ function animate(to){
   const from = state.t, start = performance.now();
   const step = now => {
     const k = Math.min(1,(now-start)/700), e = 1-Math.pow(1-k,3);
-    state.t = from + (to-from)*e; draw();
+    state.t = from + (to-from)*e; draw(); if(k>=1) renderList();
     if(k<1) state.anim = requestAnimationFrame(step);
   };
   state.anim = requestAnimationFrame(step);
@@ -593,7 +809,7 @@ $("resetView").onclick = () => { const r=cv.parentElement.getBoundingClientRect(
 function addPointFromInput(){
   state.points.push({x:state.origin.x+(parseFloat($("px").value)||0),
                      y:state.origin.y+(parseFloat($("py").value)||0),
-                     color:$("pointColor").value});
+                     color:$("pointColor").value, name:nextName()});
   state.selected = state.points.length-1; sync();
 }
 $("addPoint").onclick = addPointFromInput;
@@ -617,9 +833,22 @@ $("addLine").onclick = () => {
   if(!state.points[a] || !state.points[b] || a===b) return;
   if(state.lines.some(ln=>(ln.a===a&&ln.b===b)||(ln.a===b&&ln.b===a))) return;
   state.lines.push({a, b, color:$("lineColor").value});
+  detectShapes();
   sync();
 };
 
+$("startShape").onclick = () => { setMode("polygon"); readout.textContent = "klik titik sudut berurutan, klik titik pertama lagi buat menutup"; };
+$("finishShape").onclick = finishShape;
+$("detectShapes").onclick = () => {
+  const n = detectShapes();
+  readout.textContent = n ? n+" bentuk tertutup diwarnai" : "belum ada rangkaian garis tertutup baru";
+  sync();
+};
+$("shapeColor").oninput = draw;
+$("shapeOpacity").oninput = e => {
+  const sh = state.shapes[state.selectedShape];
+  if(sh && !state.draftShape.length){ sh.opacity = +e.target.value/100; sync(); }
+};
 $("mcStep").onclick = mcStep;
 $("mcAll").onclick = () => { mcStop(); mcEnsure(); state.mc.shown = state.mc.steps.length; mcRender(); draw(); };
 $("mcReset").onclick = mcReset;
@@ -657,11 +886,21 @@ cv.addEventListener("pointerdown", e => {
   drag = {x:e.offsetX, y:e.offsetY, moved:false,
           point: hit>=0 ? hit : -1,
           origin: hit<0 && hitOrigin};
+  if(state.mode==="polygon" && hit>=0){
+    drag.point = -1; drag.handled = true;
+    if(state.draftShape.length>=3 && hit===state.draftShape[0]){ finishShape(); return; }
+    if(!state.draftShape.includes(hit)) state.draftShape.push(hit);
+    state.selected = hit;
+    readout.textContent = "sudut "+state.draftShape.map(i=>name(i)).join("-")+
+      (state.draftShape.length>=3 ? ", klik "+name(state.draftShape[0])+" lagi buat menutup" : ", lanjut klik sudut berikutnya");
+    sync();
+    return;
+  }
   if(hit>=0 && state.connectFrom>=0 && hit!==state.connectFrom){
     const a = state.connectFrom;
     if(!state.lines.some(ln=>(ln.a===a&&ln.b===hit)||(ln.a===hit&&ln.b===a)))
       state.lines.push({a, b:hit, color:$("lineColor").value});
-    state.connectFrom = -1; state.selected = hit; drag.point = -1; sync();
+    state.connectFrom = -1; state.selected = hit; drag.point = -1; detectShapes(); sync();
   }
   else if(hit>=0){ state.selected = hit; draw(); }
   if(pointers.size===2){ const [p,q]=[...pointers.values()]; pinch=Math.hypot(p.x-q.x,p.y-q.y); drag.point=-1; drag.origin=false; }
@@ -696,11 +935,21 @@ cv.addEventListener("pointermove", e => {
 });
 cv.addEventListener("pointerup", e => {
   pointers.delete(e.pointerId);
-  if(drag && !drag.moved && drag.point<0 && !drag.origin){
+  if(drag && !drag.moved && drag.point<0 && !drag.origin && !drag.handled){
     let wpt = toWorld(e.offsetX,e.offsetY);
     if(state.snap) wpt = {x:Math.round(wpt.x), y:Math.round(wpt.y)};
     if(state.mode==="origin"){ state.origin=wpt; sync(); }
-    else { wpt.color = $("pointColor").value; state.points.push(wpt); state.selected=state.points.length-1; sync(); }
+    else {
+      wpt.color = state.mode==="polygon" ? $("shapeColor").value : $("pointColor").value;
+      wpt.name = nextName();
+      state.points.push(wpt); state.selected=state.points.length-1;
+      if(state.mode==="polygon"){
+        state.draftShape.push(state.selected);
+        readout.textContent = "sudut "+state.draftShape.map(i=>name(i)).join("-")+
+          (state.draftShape.length>=3 ? ", klik "+name(state.draftShape[0])+" lagi buat menutup" : ", lanjut klik sudut berikutnya");
+      }
+      sync();
+    }
   }
   drag=null;
 });
@@ -740,6 +989,12 @@ $("ctxOrigin").onclick = () => {
   if(p){ state.origin = {x:p.x, y:p.y}; sync(); }
 };
 $("ctxLine").onclick = () => { state.connectFrom = state.selected; readout.textContent = "klik titik tujuan garis dari "+name(state.selected); };
+$("ctxShape").onclick = () => {
+  setMode("polygon");
+  state.draftShape = state.points[state.selected] ? [state.selected] : [];
+  readout.textContent = "klik titik sudut berikutnya, klik "+name(state.selected)+" lagi buat menutup";
+  draw();
+};
 $("ctxDelete").onclick = () => { if(state.points[state.selected]) deletePoint(state.selected); };
 
 addEventListener("keydown", e => {
@@ -780,6 +1035,11 @@ addEventListener("keydown", e => {
   }
   else if(k===" "){ e.preventDefault(); mcStep(); }
   else if(k==="p") $("mcPlay").click();
+  else if(k==="g"){
+    if(state.mode==="polygon" && state.draftShape.length>=3) finishShape();
+    else { setMode("polygon"); readout.textContent = "klik titik sudut berurutan, klik titik pertama lagi buat menutup"; }
+  }
+  else if(k==="escape"){ state.draftShape = []; state.connectFrom = -1; setMode("pan"); sync(); }
 });
 
 resize(); sync();
